@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiszki medyczne LUMC</title>
+<meta name="claude:search" content="Angielsko-polskie fiszki ze słownictwem medycznym o kolanie i TGCT, z powtórkami rozłożonymi w czasie, podobne do Anki. Można wybrać talię, kierunek tłumaczenia i przeszukać cały słownik.">
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#17232b;--mut:#5d6b75;--line:#d8dee2;--acc:#0f6e74;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#11181c;--card:#1a242a;--ink:#e7eef1;--mut:#9aabb4;--line:#2c3a42;--acc:#4fbcc0;--on:#0c1416}}
+:root[data-theme=dark]{--bg:#11181c;--card:#1a242a;--ink:#e7eef1;--mut:#9aabb4;--line:#2c3a42;--acc:#4fbcc0;--on:#0c1416}
+:root[data-theme=light]{--bg:#f3f5f6;--card:#fff;--ink:#17232b;--mut:#5d6b75;--line:#d8dee2;--acc:#0f6e74;--on:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:620px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 12px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut);font-size:.88rem}
+.deck{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-top:8px}
+.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:300px;padding:28px 20px;margin:12px 0;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.q{font-size:1.5rem;font-weight:600}.a{font-size:1.35rem;color:var(--acc);border-top:1px solid var(--line);margin-top:22px;padding-top:22px}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rate button{padding:10px 2px}.rate small{display:block;color:var(--mut)}
+.wide{width:100%;padding:16px}
+ul{list-style:none;padding:0}li{border-bottom:1px solid var(--line);padding:8px 0}li span{display:block;color:var(--mut)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+<h1>Fiszki medyczne przed LUMC</h1>
+<div class="row">
+<label>Kierunek <select id="dir"><option value="pe">PL → EN</option><option value="ep">EN → PL</option></select></label>
+<label>Nowe dziennie <select id="lim"><option>10</option><option selected>20</option><option>40</option><option>999</option></select></label>
+</div>
+<p class="row"><label><input type="checkbox" id="core"> tylko najważniejsze (★)</label></p>
+<div id="decks"></div>
+<p class="mut">Liczby: <b>nowe</b> · <b>w nauce</b> · <b>do powtórki</b>. Postęp zapisuje się w tej przeglądarce, osobno dla każdego kierunku.</p>
+<div class="row"><button id="browse">Słownik (lista)</button><button id="reset">Wyzeruj postęp</button></div>
+</section>
+<section id="study" hidden>
+<div class="row" style="justify-content:space-between"><button id="back">← Talie</button><span class="n" id="count"></span><button id="undo">Cofnij</button></div>
+<div class="card"><div class="mut" id="tag"></div><div class="q" id="q"></div><div class="a" id="a" hidden></div></div>
+<button class="pri wide" id="show">Pokaż odpowiedź</button>
+<div class="rate" id="rate" hidden></div>
+<div id="done" hidden><button class="pri wide" id="more">Dodaj 10 nowych</button></div>
+</section>
+<section id="list" hidden>
+<div class="row"><button id="back2">← Talie</button><input id="find" placeholder="Szukaj po polsku lub angielsku" style="flex:1;min-width:180px"></div>
+<ul id="items"></ul>
+</section>
+</main>
+<script>
+// "*" = najważniejsze; format: English | polski
+const DECKS = {
+"Choroba i rozpoznanie": `
+*tenosynovial giant cell tumour (TGCT)|guz olbrzymiokomórkowy pochewki ścięgnistej
+*diffuse type|postać rozlana
+localised / nodular type|postać ograniczona / guzkowa
+*pigmented villonodular synovitis (PVNS)|barwnikowe kosmkowo-guzkowe zapalenie błony maziowej (dawna nazwa)
+*benign|łagodny (niezłośliwy)
+*locally aggressive|miejscowo agresywny
+it does not metastasise|nie daje przerzutów
+malignant transformation|przemiana złośliwa
+*recurrence / relapse|nawrót
+*progression|progresja
+stable disease|choroba stabilna
+residual tumour|pozostałość guza (choroba resztkowa)
+colony-stimulating factor 1 (CSF1)|czynnik stymulujący tworzenie kolonii 1`,
+"Anatomia kolana": `
+*knee joint|staw kolanowy
+*synovium / synovial membrane|błona maziowa
+joint capsule|torebka stawowa
+*cartilage|chrząstka
+*medial / lateral meniscus|łąkotka przyśrodkowa / boczna
+posterior horn|róg tylny (łąkotki)
+*thighbone (femur)|kość udowa
+*lateral femoral condyle|kłykieć boczny kości udowej
+medial tibial condyle|kłykieć przyśrodkowy kości piszczelowej
+shinbone (tibia)|kość piszczelowa
+*kneecap (patella)|rzepka
+patellofemoral joint|staw rzepkowo-udowy
+medial / lateral compartment|przedział przyśrodkowy / boczny
+*anterior / posterior|przedni / tylny
+*popliteal fossa|dół podkolanowy
+bursa|kaletka maziowa
+*gastrocnemius–semimembranosus bursa|kaletka brzuchato-półbłoniasta
+Baker's cyst|torbiel Bakera
+ligament / tendon|więzadło / ścięgno
+subchondral bone|kość podchrzęstna
+suprapatellar recess|zachyłek nadrzepkowy
+Hoffa's fat pad|ciało tłuszczowe Hoffy
+extra-articular / intra-articular|pozastawowy / wewnątrzstawowy`,
+"Objawy i badanie": `
+*swelling|obrzęk
+*stiffness|sztywność
+*range of motion (ROM)|zakres ruchu
+*flexion / extension|zgięcie / wyprost
+*I can't fully bend / straighten my knee.|Nie mogę w pełni zgiąć / wyprostować kolana.
+locking|blokowanie się stawu
+giving way / instability|uciekanie kolana / niestabilność
+a feeling of fullness behind the knee|uczucie rozpierania w dole podkolanowym
+limp|utykanie
+crutches|kule łokciowe
+flare-up|zaostrzenie
+bleeding into the joint (haemarthrosis)|krwawienie do stawu
+anti-inflammatory drugs (NSAIDs)|niesteroidowe leki przeciwzapalne (NLPZ)
+Bend your knee as far as you can.|Proszę zgiąć kolano, jak najmocniej się da.
+I can feel some fluid in the joint.|Wyczuwam płyn w stawie.
+Does the knee lock or give way?|Czy kolano się blokuje albo ucieka?
+patient-reported outcome measures (PROMs)|wyniki zgłaszane przez pacjenta (ankiety)
+numeric rating scale (NRS)|numeryczna skala oceny (np. bólu 0–10)`,
+"Rezonans i histopatologia": `
+*MRI scan|rezonans magnetyczny
+*contrast enhancement|wzmocnienie kontrastowe
+*thickened synovium|pogrubiała błona maziowa
+*haemosiderin deposits|złogi hemosyderyny
+blooming artefact|artefakt „blooming” (wygaszenie sygnału przez hemosyderynę)
+*joint effusion|wysięk w stawie
+*subchondral cysts / geodes|torbiele podchrzęstne / geody
+bone erosion|nadżerka kostna
+*grade IV chondropathy|chondropatia IV stopnia
+chondromalacia|chondromalacja (rozmiękanie chrząstki)
+meniscal tear|pęknięcie łąkotki
+*osteoarthritis / degenerative changes|choroba zwyrodnieniowa / zmiany zwyrodnieniowe
+bone marrow oedema|obrzęk szpiku kostnego
+extent of disease|rozległość choroby
+*The tumour has grown / shrunk.|Guz urósł / zmniejszył się.
+compared with the previous scan|w porównaniu z poprzednim badaniem
+DICOM files|oryginalne pliki obrazów (DICOM)
+X-ray|zdjęcie RTG
+*histopathology|badanie histopatologiczne
+*biopsy|biopsja
+pathology report|wynik histopatologiczny
+slides / paraffin blocks|preparaty / bloczki parafinowe
+pathology review|rewizja preparatów
+no atypia|bez atypii
+Ki-67 index|indeks proliferacyjny Ki-67
+immunohistochemistry|immunohistochemia
+surgical specimen|materiał pooperacyjny`,
+"Operacje i radioterapia": `
+*active surveillance / watchful waiting|aktywna obserwacja / postawa wyczekująca
+*synovectomy|synowektomia (wycięcie błony maziowej)
+*open synovectomy|synowektomia otwarta
+arthroscopic (keyhole) surgery|operacja artroskopowa
+anterior and posterior approach|dostęp przedni i tylny
+*one-stage / two-stage procedure|zabieg jednoetapowy / dwuetapowy
+complete resection|doszczętne wycięcie
+debulking|zmniejszenie masy guza
+*total knee replacement (arthroplasty)|całkowita endoproteza stawu kolanowego
+prosthesis / implant|proteza / implant
+revision surgery|operacja rewizyjna
+spinal anaesthetic|znieczulenie podpajęczynówkowe
+*rehabilitation / recovery|rehabilitacja / powrót do sprawności
+*complications|powikłania
+deep vein thrombosis|zakrzepica żył głębokich
+arthrofibrosis|artrofibroza (bliznowacenie stawu)
+*radiotherapy|radioterapia
+external beam radiotherapy|radioterapia z wiązek zewnętrznych
+dose in grays (Gy), fractions|dawka w grejach, frakcje
+radiosynovectomy|radiosynowektomia
+*long-term side effects|odległe skutki uboczne
+fibrosis|zwłóknienie
+radiation-induced tumour|nowotwór popromienny`,
+"Leki i badania kliniczne": `
+*systemic / targeted therapy|leczenie systemowe / celowane
+*CSF1R inhibitor|inhibitor CSF1R
+tyrosine kinase inhibitor|inhibitor kinazy tyrozynowej
+monoclonal antibody|przeciwciało monoklonalne
+*vimseltinib (Romvimza)|wimseltynib
+pexidartinib (Turalio)|peksydartynib
+emactuzumab|emaktuzumab
+*clinical trial|badanie kliniczne
+eligibility criteria|kryteria kwalifikacji
+off-label|poza wskazaniami rejestracyjnymi
+*approved / reimbursed|zarejestrowany / refundowany
+dose reduction / treatment interruption|zmniejszenie dawki / przerwa w leczeniu
+regrowth after stopping|odrost guza po odstawieniu
+*side effects / adverse events|działania / zdarzenia niepożądane
+*liver enzymes (ALT, AST)|enzymy wątrobowe (ALT, AST)
+*liver toxicity (hepatotoxicity)|toksyczność wątrobowa (hepatotoksyczność)
+jaundice|żółtaczka
+periorbital oedema|obrzęk wokół oczu
+rash / itching|wysypka / świąd
+fatigue|zmęczenie
+thyroid function|czynność tarczycy
+drug interactions|interakcje leków
+*effective contraception|skuteczna antykoncepcja
+barrier method|metoda barierowa
+fertility preservation|zabezpieczenie płodności
+breastfeeding|karmienie piersią`,
+"Pytania do lekarza": `
+*What are the treatment options?|Jakie są możliwości leczenia?
+*What are the risks and benefits of each option?|Jakie są ryzyka i korzyści każdej opcji?
+*What is the risk of recurrence?|Jakie jest ryzyko nawrotu?
+What happens if we wait?|Co się stanie, jeśli poczekamy?
+*What are the long-term risks of radiotherapy?|Jakie są odległe ryzyka radioterapii?
+Can the tumour come back after a knee replacement?|Czy guz może wrócić po endoprotezie?
+*Does this treatment affect pregnancy planning?|Czy to leczenie wpływa na planowanie ciąży?
+Is there a suitable clinical trial?|Czy jest odpowiednie badanie kliniczne?
+Could a drug shrink the tumour before surgery?|Czy lek mógłby zmniejszyć guz przed operacją?
+*Will the case be discussed by the tumour board?|Czy przypadek zostanie omówiony na konsylium?
+Will you review the previous scans and slides?|Czy przejrzą Państwo wcześniejsze badania i preparaty?
+How often is a follow-up MRI needed?|Jak często potrzebny jest kontrolny rezonans?`,
+"Lekarze i organizacja": `
+*orthopaedic surgeon|chirurg ortopeda
+*medical oncologist|onkolog kliniczny
+radiation oncologist|radioterapeuta
+radiologist|radiolog
+pathologist|patomorfolog
+physiotherapist|fizjoterapeuta
+*multidisciplinary tumour board (MDT)|konsylium wielodyscyplinarne
+centre of expertise|ośrodek ekspercki
+*referral|skierowanie
+*second opinion|druga opinia
+*medical records|dokumentacja medyczna
+discharge summary|karta informacyjna (wypis)
+outpatient clinic|poradnia przyszpitalna
+*follow-up appointment|wizyta kontrolna
+S2 form / prior authorisation|formularz S2 / uprzednia zgoda`
+};
+</script>
+<script>
+const CARDS=[];
+for(const [deck,t] of Object.entries(DECKS)) for(const l of t.trim().split('\n')){
+  const core=l[0]==='*',[en,pl]=l.slice(core?1:0).split('|'); CARDS.push({deck,core,en,pl,id:en});
+}
+const KEY='fiszki-tgct-v1', DAY=864e5, $=i=>document.getElementById(i);
+let db={p:{},day:'',seen:{},extra:0,dir:'pe',lim:'20',core:false};
+try{Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const today=()=>new Date().toDateString();
+const roll=()=>{if(db.day!==today()){db.day=today();db.seen={};db.extra=0}};
+const dayStart=()=>new Date(today()).getTime();
+let deck=null,cur=null,hist=null,timer;
+const pool=d=>CARDS.filter(c=>(!d||c.deck===d)&&(!db.core||c.core));
+const st=c=>db.p[db.dir+':'+c.id];
+function buckets(d){
+  roll(); const now=Date.now(),cs=pool(d);
+  const learn=cs.filter(c=>st(c)?.s===1).sort((a,b)=>st(a).due-st(b).due);
+  const rev=cs.filter(c=>st(c)?.s===2&&st(c).due<=now).sort((a,b)=>st(a).due-st(b).due);
+  const left=Math.max(0,+db.lim+db.extra-(db.seen[db.dir]||0));
+  const unseen=cs.filter(c=>!st(c)); unseen.sort((a,b)=>b.core-a.core);
+  return {learn,rev,neu:unseen.slice(0,left),unseen:unseen.length};
+}
+function view(v){for(const s of ['home','study','list'])$(s).hidden=s!==v; clearTimeout(timer)}
+function home(){
+  view('home'); const box=$('decks'); box.textContent='';
+  for(const d of [null,...Object.keys(DECKS)]){
+    const b=buckets(d),el=document.createElement('button'); el.className='deck'+(d?'':' pri');
+    const n=document.createElement('span'),m=document.createElement('span'); n.textContent=d||'Wszystkie talie'; m.className='n';
+    m.textContent=`${b.neu.length} · ${b.learn.length} · ${b.rev.length}`;
+    el.append(n,m); el.onclick=()=>{deck=d;hist=null;view('study');next()}; box.append(el);
+  }
+}
+// uproszczony algorytm SM-2, jak w Anki
+function plan(s,g){
+  const n=Object.assign({s:1,iv:0,ease:2.5,step:0},s), min=m=>Object.assign(n,{due:Date.now()+m*6e4,label:m+' min'});
+  const days=d=>Object.assign(n,{s:2,iv:d,due:dayStart()+d*DAY,label:d+' d'});
+  if(n.s!==2){
+    n.s=1;
+    if(g===0){n.step=0;return min(1)}
+    if(g===1)return min(n.step?10:6);
+    if(g===2){if(n.step===0){n.step=1;return min(10)}return days(1)}
+    return days(4);
+  }
+  if(g===0){n.ease=Math.max(1.3,n.ease-.2);n.s=1;n.step=1;return min(10)}
+  const iv=n.iv;
+  if(g===1){n.ease=Math.max(1.3,n.ease-.15);return days(Math.max(iv+1,Math.round(iv*1.2)))}
+  const good=Math.max(iv+2,Math.round(iv*n.ease));
+  if(g===2)return days(good);
+  n.ease+=.15;return days(Math.max(good+1,Math.round(iv*n.ease*1.3)));
+}
+function next(){
+  clearTimeout(timer);
+  const b=buckets(deck),now=Date.now();
+  cur=(b.learn[0]&&st(b.learn[0]).due<=now&&b.learn[0])||b.rev[0]||b.neu[0]||b.learn[0]||null;
+  $('count').textContent=`${b.neu.length} · ${b.learn.length} · ${b.rev.length}`;
+  $('a').hidden=true;$('rate').hidden=true;$('show').hidden=!cur;$('done').hidden=!!cur||!b.unseen;$('undo').disabled=!hist;
+  if(!cur){$('tag').textContent='';$('q').textContent='Na dziś koniec. Wróć jutro po powtórki.';return}
+  $('tag').textContent=cur.deck+(cur.core?' ★':'');
+  $('q').textContent=db.dir==='pe'?cur.pl:cur.en; $('a').textContent=db.dir==='pe'?cur.en:cur.pl;
+}
+function reveal(){
+  if(!cur||!$('a').hidden)return; $('a').hidden=false;$('show').hidden=true;
+  const r=$('rate'); r.textContent=''; r.hidden=false;
+  ['Powtórz','Trudne','Dobrze','Łatwe'].forEach((t,g)=>{const b=document.createElement('button'),s=document.createElement('small');
+    b.textContent=t; s.textContent=plan(st(cur),g).label; b.append(s); b.onclick=()=>rate(g); r.append(b)});
+}
+function rate(g){
+  if(!cur||$('a').hidden)return; roll();
+  const k=db.dir+':'+cur.id,old=db.p[k]; hist={k,old,seen:db.seen[db.dir]||0};
+  if(!old)db.seen[db.dir]=(db.seen[db.dir]||0)+1;
+  const n=plan(old,g); delete n.label; db.p[k]=n; save(); next();
+}
+$('show').onclick=reveal;
+$('undo').onclick=()=>{if(!hist)return; hist.old?db.p[hist.k]=hist.old:delete db.p[hist.k]; db.seen[db.dir]=hist.seen; hist=null; save(); next()};
+$('more').onclick=()=>{db.extra+=10;save();next()};
+$('back').onclick=$('back2').onclick=home;
+for(const id of ['dir','lim'])$(id).onchange=e=>{db[id]=e.target.value;save();home()};
+$('core').onchange=e=>{db.core=e.target.checked;save();home()};
+let armed=false;
+$('reset').onclick=e=>{
+  if(!armed){armed=true;e.target.textContent='Kliknij ponownie, aby usunąć postęp';setTimeout(()=>{armed=false;e.target.textContent='Wyzeruj postęp'},4000);return}
+  armed=false;e.target.textContent='Wyzeruj postęp';db.p={};db.seen={};db.extra=0;save();home();
+};
+function list(){
+  const q=$('find').value.toLowerCase(),u=$('items'); u.textContent='';
+  for(const c of CARDS.filter(c=>(c.en+' '+c.pl).toLowerCase().includes(q))){
+    const li=document.createElement('li'),s=document.createElement('span'); li.textContent=(c.core?'★ ':'')+c.en; s.textContent=c.pl; li.append(s); u.append(li)}
+}
+$('browse').onclick=()=>{view('list');list()}; $('find').oninput=list;
+addEventListener('keydown',e=>{
+  if($('study').hidden||e.target.closest('button'))return;
+  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();$('a').hidden?reveal():rate(2)}
+  else if('1234'.includes(e.key)&&e.key)rate(e.key-1);
+});
+$('dir').value=db.dir;$('lim').value=db.lim;$('core').checked=db.core;
+home();
+</script>
+</body>
+</html>
